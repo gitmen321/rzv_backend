@@ -1,0 +1,21 @@
+%%{init: {"theme":"base","themeVariables":{"background":"#ffffff","primaryColor":"#e8f1ff","primaryTextColor":"#152238","primaryBorderColor":"#4d6b94","lineColor":"#49627e","fontSize":"19px"}}}%%
+erDiagram
+    USER ||--o| WALLET : "_id = user (unique)"
+    USER ||--o{ TOKEN_TRANSACTION : "_id = user"
+    USER {
+        ObjectId _id PK
+        Boolean isActive "active user required by auth"
+    }
+    WALLET {
+        ObjectId _id PK
+        ObjectId user UK "required; one wallet per user"
+        Number balance "required; default 0; schema min 0"
+    }
+    TOKEN_TRANSACTION {
+        ObjectId _id PK
+        ObjectId user FK "required"
+        String type "CREDIT or DEBIT"
+        Number amount "required; schema min 0"
+        String reason "required; DAILY_REWARD in this flow"
+        Date createdAt "UTC-day lookup; exact-time unique index"
+    }

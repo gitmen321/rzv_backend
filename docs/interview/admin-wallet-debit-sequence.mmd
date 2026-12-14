@@ -1,0 +1,32 @@
+%% Editable conceptual source; print layout is in RZV_Architecture_Source.html.
+%%{init: {"theme":"base","themeVariables":{"background":"#fbfdff","primaryColor":"#eaf3ff","primaryTextColor":"#16304d","primaryBorderColor":"#6c9dca","lineColor":"#5b86ab","fontSize":"18px"}}}%%
+sequenceDiagram
+    actor Admin as Admin client
+    participant API as Express API + middleware
+    participant Service as Admin service
+    participant Repo as Wallet / transaction repositories
+    participant DB as MongoDB
+    Admin->>API: PATCH /api/admin/users/:id/wallet + bearer JWT
+    API->>API: Verify JWT + active user; ADMIN role; Redis rate limit; validate ID/body
+    API->>Service: user ID, amount 15, DEBIT, reason
+    Service->>DB: Find target user and old wallet
+    DB-->>Service: User + current balance (fictional 40)
+    rect rgb(240, 248, 255)
+      Note over Service,DB: Mongoose session / transaction starts
+      Service->>Repo: debitBalance(user, 15, session)
+      Repo->>DB: findOneAndUpdate(user, balance >= 15, $inc -15)
+      alt No matching wallet or insufficient balance
+        DB-->>Service: null
+        Service->>DB: Abort transaction
+        Service-->>API: INSUFFICIENT_BALANCE
+        API-->>Admin: 409 JSON error
+      else Updated wallet
+        DB-->>Repo: Wallet balance 25
+        Service->>Repo: Save DEBIT transaction in same session
+        Repo->>DB: Insert TokenTransaction
+        Service->>DB: Commit transaction
+        Service->>Service: Emit WALLET_UPDATED; write audit separately
+        Service-->>API: Updated wallet + transaction record
+        API-->>Admin: 200 JSON result
+      end
+    end

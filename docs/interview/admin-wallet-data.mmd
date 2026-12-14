@@ -1,0 +1,30 @@
+%% Editable conceptual source; print layout is in RZV_Architecture_Source.html.
+%%{init: {"theme":"base","themeVariables":{"background":"#fbfdff","primaryColor":"#eaf3ff","primaryTextColor":"#16304d","primaryBorderColor":"#6c9dca","lineColor":"#5b86ab","fontSize":"19px"}}}%%
+erDiagram
+    USERS ||--o| WALLETS : "_id = user (unique)"
+    USERS ||--o{ TOKENTRANSACTIONS : "_id = user"
+    USERS ||--o{ AUDITLOGS : "_id = adminId / targetedUserId"
+    USERS {
+      ObjectId _id PK
+      String role "user or admin"
+      Boolean isActive "required for auth lookup"
+    }
+    WALLETS {
+      ObjectId _id PK
+      ObjectId user UK "one wallet per user"
+      Number balance "current token total; min 0"
+    }
+    TOKENTRANSACTIONS {
+      ObjectId _id PK
+      ObjectId user FK
+      String type "CREDIT or DEBIT"
+      Number amount "movement amount"
+      String reason "required"
+      Date createdAt "unique with user and reason, exact time"
+    }
+    AUDITLOGS {
+      ObjectId _id PK
+      ObjectId adminId FK
+      ObjectId targetedUserId FK
+      String action "WALLET_BALANCE_ADJUST"
+    }

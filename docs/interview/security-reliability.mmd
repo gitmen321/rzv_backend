@@ -1,0 +1,11 @@
+%% Editable conceptual source; print layout is in RZV_Architecture_Source.html.
+%%{init: {"theme":"base","themeVariables":{"background":"#fbfdff","primaryColor":"#eaf3ff","primaryTextColor":"#16304d","primaryBorderColor":"#6c9dca","lineColor":"#5b86ab","fontSize":"20px"}}}%%
+flowchart LR
+    Token["Bearer access JWT"] -->|"verify signature; find active User"| Auth["Auth middleware"]
+    Auth -->|"ADMIN role required"| Role["Role middleware"]
+    Role -->|"selected admin route"| Limit["Redis rate limit<br/>counter + expiry"]
+    Limit -->|"validated request"| Service["Admin wallet service"]
+    Service -->|"wallet + ledger in one transaction"| Mongo["MongoDB"]
+    Service -->|"post-commit WALLET_UPDATED"| Cache["Redis admin GET cache<br/>invalidation attempt"]
+    Docker["Dockerfile config<br/>Node 20 Alpine; port 3000"] -.->|"configured image only"| Service
+    CI["GitHub Actions CI<br/>npm test on main push / PR"] -.->|"configured checks"| Service

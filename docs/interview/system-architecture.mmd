@@ -1,0 +1,12 @@
+%% Editable conceptual source; print layout is in RZV_Architecture_Source.html.
+%%{init: {"theme":"base","themeVariables":{"background":"#fbfdff","primaryColor":"#eaf3ff","primaryTextColor":"#16304d","primaryBorderColor":"#6c9dca","lineColor":"#5b86ab","fontSize":"20px"}}}%%
+flowchart LR
+    Client["User / app<br/>external frontend"] -->|"HTTPS JSON + bearer token"| API
+    subgraph Backend["Node / Express backend - Docker image configured"]
+      API["HTTP API<br/>/api routes"] -->|"request + token"| Gate["Auth + role checks<br/>active user + ADMIN route gate"]
+      Gate -->|"req.user + validated input"| Modules["Auth · Users · Rewards<br/>Admin · Audit"]
+    end
+    Gate -->|"active User lookup"| Mongo["MongoDB<br/>Users · Wallets<br/>TokenTransactions · AuditLogs"]
+    Modules -->|"read / write documents"| Mongo
+    Modules -->|"cache keys + limit counters"| Redis["Redis<br/>admin read cache + selected rate limits"]
+    API -->|"JSON response"| Client

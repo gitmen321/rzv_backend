@@ -1,0 +1,13 @@
+%%{init: {"theme":"base","themeVariables":{"background":"#ffffff","primaryColor":"#e8f1ff","primaryTextColor":"#152238","primaryBorderColor":"#4d6b94","lineColor":"#49627e","fontSize":"20px"},"flowchart":{"nodeSpacing":45,"rankSpacing":60}}}%%
+flowchart LR
+    C["API client"] -->|"POST /api/reward/daily-reward<br/>Bearer token"| E["Express route<br/>and controller"]
+    E -->|"Request and token"| A["Auth middleware"]
+    A -->|"Find active user"| M["MongoDB<br/>Users · Wallets · TokenTransactions"]
+    M -->|"User record"| A
+    A -->|"Authorized user"| E
+    E -->|"Claim for user"| R["Reward service<br/>UTC-day rule + DB transaction"]
+    R -->|"Check claim; credit wallet;<br/>save ledger entry; commit"| M
+    M -->|"Claim result"| R
+    R -->|"After commit: wallet-updated event"| K["Cache listener<br/>and Redis admin cache"]
+    R -->|"Reward or error"| E
+    E -->|"JSON response"| C

@@ -1,0 +1,29 @@
+%%{init: {"theme":"base","themeVariables":{"background":"#ffffff","primaryColor":"#e8f1ff","primaryTextColor":"#152238","primaryBorderColor":"#4d6b94","lineColor":"#49627e","fontSize":"18px"}}}%%
+sequenceDiagram
+    actor Client as API client
+    participant API as Express route/controller
+    participant Auth as Auth middleware
+    participant DB as MongoDB
+    participant Reward as Reward service
+    participant Cache as Cache listener / Redis
+    Client->>API: POST /api/reward/daily-reward + bearer token
+    API->>Auth: Authenticate request
+    Auth->>Auth: Verify bearer JWT
+    Auth->>DB: Find active user by token subject
+    DB-->>Auth: User record
+    Auth-->>API: req.user
+    API->>Reward: dailyReward(user)
+    Reward->>DB: Start session and transaction; find today's reward (UTC)
+    alt Already claimed today
+        DB-->>Reward: Existing reward record
+        Reward->>DB: Abort transaction; end session
+        Reward-->>API: ALREADY_REWARDED_TODAY
+        API-->>Client: 409 JSON error
+    else No reward found
+        DB-->>Reward: No matching record
+        Reward->>DB: Increment wallet by 10; insert CREDIT record; commit
+        DB-->>Reward: Commit complete
+        Reward-->>Cache: WALLET_UPDATED event; try cache deletion
+        Reward-->>API: Amount, reason, success message
+        API-->>Client: 200 JSON reward result
+    end
