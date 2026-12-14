@@ -51,6 +51,28 @@
 
 ## 🧱 Architecture Overview
 
+### Backend-centered system diagram
+
+This view keeps the app outside the backend boundary. The Docker image is configured in this repository; the diagram does not assert a live deployment topology.
+
+```mermaid
+flowchart LR
+    Client["User / app<br/>external frontend"] -->|"JSON request + bearer token"| API
+
+    subgraph Backend["Node / Express backend - Docker image configured"]
+        API["HTTP API<br/>/api routes"] -->|"request + token"| Gate["Auth + role checks<br/>active user; ADMIN on admin routes"]
+        Gate -->|"authorized user + validated input"| Modules["Auth, Users, Rewards<br/>Admin, Audit"]
+    end
+
+    Gate -->|"active User lookup"| Mongo["MongoDB<br/>Users, Wallets<br/>TokenTransactions, AuditLogs"]
+    Modules -->|"read / write documents"| Mongo
+    Gate -->|"selected-route rate-limit counters"| Redis["Redis<br/>admin read cache + selected rate limits"]
+    Modules -->|"admin cache reads + invalidation"| Redis
+    API -->|"JSON response"| Client
+```
+
+For the admin wallet debit sequence, data model, and security boundaries, see the [screen-share architecture PDF](docs/interview/RZV_Backend_Architecture.pdf) and [editable diagram sources](docs/interview/).
+
 ```
                     ┌──────────────────────────────────────────────────┐
                     │                   CLIENT                         │
